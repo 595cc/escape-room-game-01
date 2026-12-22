@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SEASONLOCK 四季锁屋</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#14202e;font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:top left;overflow:hidden;border-radius:10px;box-shadow:0 18px 60px rgba(0,0,0,.55)}
+canvas{position:absolute;left:0;top:0}
+.bar{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px 16px;z-index:5}
+#topbar{top:0;height:64px;background:linear-gradient(180deg,rgba(10,18,28,.82),rgba(10,18,28,.45));color:#fff}
+#title{font-size:26px;font-weight:800;letter-spacing:1px}
+#title small{font-size:15px;font-weight:600;opacity:.85;margin-left:8px}
+.pill{background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:6px 14px;font-size:16px;font-weight:700}
+button{cursor:pointer;font-family:inherit}
+.btn{background:#ffb703;color:#3a2400;border:none;border-radius:12px;padding:9px 18px;font-size:17px;font-weight:800;box-shadow:0 3px 0 #c47f02}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.ghost{background:rgba(255,255,255,.16);color:#fff;box-shadow:none;border:1.5px solid rgba(255,255,255,.5)}
+#seasonPill{margin-left:auto;font-size:19px;padding:7px 18px}
+#invbar{bottom:0;height:96px;background:linear-gradient(0deg,rgba(10,18,28,.9),rgba(10,18,28,.55));color:#fff}
+#invLabel{font-size:16px;font-weight:800;opacity:.9;writing-mode:vertical-rl;letter-spacing:2px}
+.slot{width:72px;height:72px;border-radius:14px;background:rgba(255,255,255,.13);border:2px dashed rgba(255,255,255,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;position:relative}
+.slot.full{border-style:solid;background:rgba(255,183,3,.22);border-color:#ffb703}
+.slot.sel{outline:3px solid #06d6a0;outline-offset:2px}
+.slot span{font-size:11px;font-weight:700;line-height:1}
+#msg{flex:1;font-size:18px;font-weight:600;line-height:1.35;padding:0 6px}
+.modal{position:absolute;inset:0;background:rgba(8,14,22,.55);display:none;align-items:center;justify-content:center;z-index:9}
+.modal.on{display:flex}
+.card{background:linear-gradient(160deg,#fff8ea,#ffe9c4);border-radius:22px;padding:26px 30px;width:520px;max-width:92%;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.5);color:#33230a}
+.card h2{font-size:28px;margin-bottom:6px}
+.card p{font-size:17px;line-height:1.5;margin-bottom:14px}
+#codeDisp{font-size:44px;font-weight:800;letter-spacing:14px;background:#22303f;color:#7CFC9A;border-radius:14px;padding:8px 0 8px 14px;margin-bottom:16px;font-family:Consolas,monospace}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.pad button{font-size:28px;font-weight:800;padding:14px 0;border-radius:14px;border:none;background:#fff;box-shadow:0 3px 0 #d8b98a;color:#33230a}
+.pad button:active{transform:translateY(2px);box-shadow:none}
+.dials{display:flex;justify-content:center;gap:18px;margin-bottom:16px}
+.dial{width:92px}
+.dial .face{font-size:52px;background:#22303f;border-radius:16px;padding:10px 0;color:#ffd166}
+.dial button{width:100%;font-size:20px;margin-top:6px;padding:6px 0;border-radius:10px;border:none;background:#ffb703;font-weight:800}
+#clueArt{font-size:64px;line-height:1.25;margin:6px 0}
+#clueBig{font-size:40px;font-weight:800;letter-spacing:6px;color:#b3541e}
+.row{display:flex;gap:12px;justify-content:center}
+#menu{position:absolute;inset:0;z-index:8;display:none;flex-direction:column;align-items:center;padding:84px 40px 20px;background:linear-gradient(180deg,rgba(10,20,32,.25),rgba(10,20,32,.72))}
+#menu.on{display:flex}
+#menu h1{color:#fff;font-size:52px;text-shadow:0 4px 18px rgba(0,0,0,.6)}
+#menu .sub{color:#ffe9c4;font-size:20px;font-weight:700;margin:6px 0 18px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+#grid{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;width:1060px}
+.roomBtn{height:64px;border-radius:14px;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.88);font-size:19px;font-weight:800;color:#22303f;position:relative}
+.roomBtn small{display:block;font-size:11px;font-weight:700;opacity:.7}
+.roomBtn.done{background:#06d6a0;color:#04382a}
+.roomBtn.locked{opacity:.45}
+#toast{position:absolute;left:50%;top:110px;transform:translateX(-50%) scale(.9);background:rgba(10,18,28,.88);color:#ffd166;font-size:30px;font-weight:800;padding:14px 34px;border-radius:999px;z-index:10;opacity:0;pointer-events:none;transition:all .25s}
+#toast.on{opacity:1;transform:translateX(-50%) scale(1)}
+#testOut{position:absolute;left:10px;top:74px;z-index:20;color:#7CFC9A;background:rgba(0,0,0,.8);font:14px monospace;padding:10px;white-space:pre-wrap;display:none;max-width:90%}
+</style></head><body>
+<div id="stage">
+<canvas id="cv" width="1280" height="800"></canvas>
+<div class="bar" id="topbar">
+  <div id="title">🔐 SEASONLOCK<small id="roomName"></small></div>
+  <div class="pill" id="lockPill"></div>
+  <div class="pill" id="seasonPill"></div>
+  <button class="btn ghost" id="hintBtn"></button>
+  <button class="btn ghost" id="menuBtn"></button>
+  <button class="btn ghost" id="langBtn">EN</button>
+</div>
+<div class="bar" id="invbar"><div id="invLabel"></div><div id="slots" style="display:flex;gap:10px"></div><div id="msg"></div></div>
+<div id="menu"><h1>🔐 SEASONLOCK</h1><div class="sub" id="menuSub"></div><div id="grid"></div></div>
+<div class="modal" id="lockModal"><div class="card">
+  <h2 id="lockTitle"></h2><p id="lockDesc"></p>
+  <div id="keypadBox"><div id="codeDisp">____</div><div class="pad" id="pad"></div></div>
+  <div id="dialBox" class="dials"></div>
+  <div id="keyBox" style="font-size:80px;margin:10px 0">🗝️</div>
+  <div class="row"><button class="btn" id="lockOk"></button><button class="btn ghost" id="lockClose" style="color:#33230a;border-color:#b98"></button></div>
+</div></div>
+<div class="modal" id="clueModal"><div class="card">
+  <h2 id="clueTitle"></h2><div id="clueArt"></div><div id="clueBig"></div><p id="clueText"></p>
+  <div class="row"><button class="btn" id="clueClose"></button></div>
+</div></div>
+<div class="modal" id="winModal"><div class="card">
+  <h2 id="winTitle"></h2><div style="font-size:76px">🚪🌈</div><p id="winText"></p>
+  <div class="row"><button class="btn" id="nextBtn"></button><button class="btn ghost" id="winMenu" style="color:#33230a;border-color:#b98"></button></div>
+</div></div>
+<div id="toast"></div><div id="testOut"></div>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const QS=new URLSearchParams(location.search);
+let lang=QS.get('shot')?'en':(localStorage.getItem('sl-lang')||'zh');
+const T={
+ zh:{rooms:'64 间房 · 192 把锁 · 每开一锁，季节轮转',inv:'物品栏',hint:'💡 提示',menu:'房间',locks:'锁',season:['🌸 春','☀️ 夏','🍂 秋','❄️ 冬'],
+  wings:['温室','天文台','厨房','图书馆','浴场','工坊','水族馆','阁楼'],room:'房',
+  start:'点一点房间里的东西：找线索、拿物品、开锁。每开一把锁，季节就会轮转！',
+  locked:'🔒 锁着。先看看房间里的线索。',needKey:'需要钥匙——它藏在房间某处，仔细搜搜。',wrong:'不对……再看看线索。',
+  opened:'咔哒！锁开了——季节轮转了！',found:'找到了：',nothing:'这里没什么了。',clue:'线索',close:'关上',try:'试一试',useKey:'用钥匙开',
+  keypad:'密码锁',dial:'符号转盘',keylock:'钥匙锁',keypadDesc:'输入 4 位密码。密码藏在房间的明处线索里。',dialDesc:'转动转盘，对齐线索里的符号顺序。',keyDesc:'一把结实的锁，需要对应的钥匙。',
+  win:'逃出去了！',winText:'三把锁全开，季节转满一圈，门开了。',next:'下一间 →',allDone:'64 间房全部逃出！你是四季锁屋大师！',
+  hintMsg:'✨ 发光的地方值得一看。',key:'钥匙',tool:'工具',gem:'宝石',note:'纸条',already:'已经开了。',doorLocked:'门还锁着，开完三把锁才能出去。'},
+ en:{rooms:'64 rooms · 192 locks · every lock turns the season',inv:'ITEMS',hint:'💡 Hint',menu:'Rooms',locks:'locks',season:['🌸 SPRING','☀️ SUMMER','🍂 AUTUMN','❄️ WINTER'],
+  wings:['Greenhouse','Observatory','Kitchen','Library','Bathhouse','Workshop','Aquarium','Attic'],room:'Room',
+  start:'Tap things in the room: find clues, grab items, open locks. Every lock you open turns the season!',
+  locked:'🔒 Locked. Look for clues in the room first.',needKey:'Needs a key — it is hidden somewhere in this room.',wrong:'Nope… check the clue again.',
+  opened:'Click! Lock open — the season turns!',found:'Found: ',nothing:'Nothing more here.',clue:'Clue',close:'Close',try:'Try it',useKey:'Use key',
+  keypad:'Keypad lock',dial:'Symbol dials',keylock:'Key lock',keypadDesc:'Enter the 4-digit code. It hides in a plain-sight clue in this room.',dialDesc:'Turn the dials to match the symbol order in the clue.',keyDesc:'A sturdy lock. It needs its key.',
+  win:'You escaped!',winText:'All three locks open, the season turned full circle, and the door swings wide.',next:'Next room →',allDone:'All 64 rooms escaped! Seasonlock master!',
+  hintMsg:'✨ The glowing spot is worth a look.',key:'Key',tool:'Tool',gem:'Gem',note:'Note',already:'Already open.',doorLocked:'The door is still locked — open all three locks first.'}};
+const L=()=>T[lang];
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+const SYMBOLS=['☀️','🌙','⭐','🌸','🍂','❄️','🌊','🔥'];
+const WING_ICON=['🌿','🔭','🍳','📚','🛁','🔧','🐠','🕯️'];
+const WING_HUE=[130,255,28,36,195,18,205,275];
+// Room generation: deterministic per room index. 3 locks in chain, 2 clues, search spots.
+function genRoom(idx){
+  const r=rng(1000+idx*7919), wing=Math.floor(idx/8), num=idx%8;
+  const code=String(1000+Math.floor(r()*9000));
+  const dial=[0,0,0].map(()=>Math.floor(r()*8));
+  const order=['key','code','dial'].sort(()=>r()-0.5);
+  const locks=order.map((type,i)=>({type,id:i,open:false,code,dial:dial.slice()}));
+  const spots=['plant','shelf','rug','painting','clock','box'].sort(()=>r()-0.5);
+  return {idx,wing,num,locks,code,dial,keySpot:spots[0],gemSpot:spots[1],noteSpot:spots[2],
+    season0:Math.floor(r()*4),hue:WING_HUE[wing]+Math.floor(r()*24-12)};
+}
+const ROOMS=Array.from({length:64},(_,i)=>genRoom(i));
+// state
+let save={done:{},cur:0};
+try{const s=JSON.parse(localStorage.getItem('sl-save')||'null');if(s&&typeof s==='object'&&s.done&&typeof s.done==='object')save={done:s.done,cur:Math.min(63,Math.max(0,s.cur|0))}}catch(e){}
+let G=null;
+function newRoom(idx){
+  const base=ROOMS[idx];
+  G={idx,wing:base.wing,num:base.num,hue:base.hue,season:base.season0,locks:base.locks.map(l=>({...l,open:false})),
+     code:base.code,dial:base.dial,keySpot:base.keySpot,gemSpot:base.gemSpot,noteSpot:base.noteSpot,
+     inv:[],sel:-1,searched:{},hintSpot:null,hints:3,openCount:0,particles:[],shake:0,flash:0};
+  say(L().start); refresh();
+}
+function persist(){try{localStorage.setItem('sl-save',JSON.stringify(save))}catch(e){}}
+function say(m){$('msg').textContent=m}
+function toast(m){const t=$('toast');t.textContent=m;t.className='on';clearTimeout(t._h);t._h=setTimeout(()=>t.className='',1600)}
+// ---------- scene painting ----------
+const cv=$('cv'),ctx=cv.getContext('2d');
+const SEASON=[
+ {sky:'#bfe8ff',wall:'#f7e8c9',floor:'#c98d54',accent:'#ff8fab',part:'🌸',ground:'#8fd07a'},
+ {sky:'#8fd8ff',wall:'#fff3d6',floor:'#d9a05b',accent:'#ffb703',part:'✨',ground:'#5fbf77'},
+ {sky:'#ffd9a0',wall:'#f5dfc0',floor:'#b87a45',accent:'#e76f51',part:'🍂',ground:'#d9a05b'},
+ {sky:'#cfe4ff',wall:'#e8eef7',floor:'#9db4cc',accent:'#4cc9f0',part:'❄️',ground:'#ffffff'}];
+let tick=0;
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function draw(){
+  tick++;const S=SEASON[G.season],hue=G.hue;
+  // wall + floor
+  ctx.fillStyle=S.wall;ctx.fillRect(0,0,1280,560);
+  ctx.fillStyle=S.floor;ctx.fillRect(0,560,1280,240);
+  ctx.fillStyle='rgba(0,0,0,.08)';for(let i=0;i<9;i++)ctx.fillRect(0,560+i*28,1280,3);
+  ctx.fillStyle=`hsl(${hue},45%,72%)`;ctx.fillRect(0,548,1280,14);
+  // wallpaper stripes
+  ctx.fillStyle='rgba(255,255,255,.20)';for(let x=30;x<1280;x+=90)ctx.fillRect(x,64,34,484);
+  // window with season view (center-left)
+  const wx=470,wy=110,ww=340,wh=300;
+  ctx.fillStyle='#7a4a21';rr(wx-14,wy-14,ww+28,wh+28,18);ctx.fill();
+  const g=ctx.createLinearGradient(0,wy,0,wy+wh);g.addColorStop(0,S.sky);g.addColorStop(1,'#ffffff');
+  ctx.fillStyle=g;rr(wx,wy,ww,wh,10);ctx.fill();ctx.save();rr(wx,wy,ww,wh,10);ctx.clip();
+  ctx.font='64px serif';ctx.fillText(G.season===3?'🌙':'☀️',wx+ww-92,wy+84);
+  ctx.fillStyle=S.ground;ctx.beginPath();ctx.ellipse(wx+ww/2,wy+wh+40,ww*0.75,110,0,0,7);ctx.fill();
+  ctx.font='54px serif';
+  const trees=['🌸','🌳','🍁','🎄'][G.season];
+  ctx.fillText(trees,wx+26,wy+wh-58);ctx.fillText(trees,wx+ww-96,wy+wh-40);ctx.fillText(trees,wx+130,wy+wh-24);
+  if(G.season===3){ctx.fillStyle='rgba(255,255,255,.9)';for(let i=0;i<26;i++){const px=wx+((i*67+tick*1.4)%ww),py=wy+((i*43+tick*2.2)%wh);ctx.beginPath();ctx.arc(px,py,3.4,0,7);ctx.fill()}}
+  if(G.season===2){ctx.font='26px serif';for(let i=0;i<10;i++){const px=wx+((i*97+tick*1.1)%ww),py=wy+((i*61+tick*1.6)%wh);ctx.fillText('🍂',px,py)}}
+  if(G.season===0){ctx.font='24px serif';for(let i=0;i<10;i++){const px=wx+((i*83+tick*0.8)%ww),py=wy+((i*53+tick*1.2)%wh);ctx.fillText('🌸',px,py)}}
+  ctx.restore();
+  ctx.fillStyle='#7a4a21';ctx.fillRect(wx+ww/2-6,wy,12,wh);ctx.fillRect(wx,wy+wh/2-6,ww,12);
+  // season banner over window
+  ctx.fillStyle=S.accent;rr(wx+ww/2-118,wy-52,236,44,22);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='800 26px "Segoe UI",sans-serif';ctx.textAlign='center';
+  ctx.fillText(L().season[G.season],wx+ww/2,wy-21);ctx.textAlign='left';
+  // wing sign
+  ctx.font='44px serif';ctx.fillText(WING_ICON[G.wing],56,140);
+  ctx.fillStyle='#5a3a17';ctx.font='800 25px "Segoe UI",sans-serif';
+  ctx.fillText(L().wings[G.wing]+' · '+(G.num+1),112,132);
+  drawProps(S);drawLocks(S);drawDoor(S);
+  // particles burst
+  G.particles=G.particles.filter(p=>p.life>0);
+  for(const p of G.particles){p.x+=p.vx;p.y+=p.vy;p.vy+=0.12;p.life--;ctx.font='26px serif';ctx.fillText(p.e,p.x,p.y)}
+  if(G.flash>0){ctx.fillStyle=`rgba(255,240,180,${G.flash/28})`;ctx.fillRect(0,0,1280,800);G.flash--}
+  requestAnimationFrame(draw);
+}
+// hotspot layout (stage coords)
+const SPOTS={
+ plant:{x:120,y:430,w:150,h:170,e:'🪴'}, shelf:{x:90,y:180,w:190,h:210,e:'📚'},
+ rug:{x:480,y:610,w:330,h:90,e:'🧶'}, painting:{x:880,y:120,w:210,h:170,e:'🖼️'},
+ clock:{x:1130,y:110,w:110,h:150,e:'🕰️'}, box:{x:920,y:470,w:170,h:120,e:'🧰'}};
+const LOCK_POS=[{x:385,y:470},{x:665,y:470},{x:975,y:315}]; // chest, cabinet, door-lock panel
+function drawProps(S){
+  for(const k in SPOTS){const s=SPOTS[k];
+    if(k==='painting'){ctx.fillStyle='#7a4a21';rr(s.x,s.y,s.w,s.h,10);ctx.fill();
+      ctx.fillStyle=S.sky;rr(s.x+12,s.y+12,s.w-24,s.h-24,6);ctx.fill();
+      ctx.font='62px serif';ctx.fillText(['🌸','🌻','🍁','⛄'][G.season],s.x+66,s.y+108);
+      // plain-sight clue: code digits on painting corner
+      ctx.fillStyle='#b3541e';ctx.font='800 30px Consolas,monospace';ctx.fillText(G.code,s.x+52,s.y+s.h-16);}
+    else if(k==='clock'){ctx.fillStyle='#5a3a17';rr(s.x,s.y,s.w,s.h,14);ctx.fill();
+      ctx.fillStyle='#fff8ea';ctx.beginPath();ctx.arc(s.x+55,s.y+58,44,0,7);ctx.fill();
+      ctx.strokeStyle='#33230a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(s.x+55,s.y+58);
+      const a=(+G.code[0])/12*Math.PI*2-Math.PI/2;ctx.lineTo(s.x+55+Math.cos(a)*30,s.y+58+Math.sin(a)*30);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(s.x+55,s.y+58);const b=(+G.code[1])/10*Math.PI*2-Math.PI/2;
+      ctx.lineTo(s.x+55+Math.cos(b)*38,s.y+58+Math.sin(b)*38);ctx.stroke();
+      ctx.font='34px serif';ctx.fillText('🔔',s.x+36,s.y+140);}
+    else if(k==='shelf'){ctx.fillStyle='#8a5a2b';rr(s.x,s.y,s.w,s.h,10);ctx.fill();
+      const cols=['#e63946','#457b9d','#2a9d8f','#e9c46a','#9b5de5','#f15bb5'];
+      for(let r2=0;r2<3;r2++){ctx.fillStyle='#6b421e';ctx.fillRect(s.x+10,s.y+62+r2*66,s.w-20,8);
+        for(let i=0;i<7;i++){ctx.fillStyle=cols[(i+r2*2+G.idx)%6];rr(s.x+16+i*24,s.y+14+r2*66,19,48,3);ctx.fill()}}
+      // dial clue: symbols on book spines row
+      ctx.font='30px serif';G.dial.forEach((d,i)=>ctx.fillText(SYMBOLS[d],s.x+34+i*52,s.y+s.h+34));}
+    else if(k==='plant'){ctx.font='110px serif';ctx.fillText(G.season===3?'🥀':'🪴',s.x+18,s.y+118);
+      if(G.season===1){ctx.font='40px serif';ctx.fillText('🌺',s.x+86,s.y+44)}}
+    else if(k==='rug'){ctx.fillStyle=`hsl(${G.hue},55%,55%)`;ctx.beginPath();ctx.ellipse(s.x+s.w/2,s.y+45,s.w/2,46,0,0,7);ctx.fill();
+      ctx.fillStyle=`hsl(${G.hue},65%,68%)`;ctx.beginPath();ctx.ellipse(s.x+s.w/2,s.y+45,s.w/2-34,32,0,0,7);ctx.fill();
+      ctx.font='34px serif';ctx.fillText('✿',s.x+s.w/2-16,s.y+58);}
+    else if(k==='box'){ctx.fillStyle='#a9713a';rr(s.x,s.y+34,s.w,s.h-34,12);ctx.fill();
+      ctx.fillStyle='#8a5a2b';rr(s.x-6,s.y+14,s.w+12,36,12);ctx.fill();
+      ctx.font='40px serif';ctx.fillText('🧰',s.x+62,s.y+96);}
+    if(G.hintSpot===k){ctx.strokeStyle='#06d6a0';ctx.lineWidth=5;ctx.setLineDash([12,8]);
+      rr(s.x-8,s.y-8,s.w+16,s.h+16,18);ctx.stroke();ctx.setLineDash([])}
+  }
+}
+function drawLocks(S){
+  G.locks.forEach((lk,i)=>{const p=LOCK_POS[i];
+    // furniture under lock
+    if(i<2){ctx.fillStyle=i?'#7c5cbf':'#2a9d8f';rr(p.x-95,p.y-6,190,120,16);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.25)';rr(p.x-95,p.y-6,190,30,16);ctx.fill();}
+    const bob=Math.sin(tick/22+i*2)*3;
+    ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.arc(p.x,p.y+40+bob,42,0,7);ctx.fill();
+    ctx.strokeStyle=S.accent;ctx.lineWidth=4;ctx.stroke();
+    ctx.font='56px serif';ctx.textAlign='center';
+    ctx.fillText(lk.open?'🔓':'🔒',p.x,p.y+62+bob);
+    ctx.font='800 21px "Segoe UI",sans-serif';ctx.fillStyle=lk.open?'#06d6a0':'#fff';
+    const label=lk.type==='code'?L().keypad:lk.type==='dial'?L().dial:L().keylock;
+    const tw=ctx.measureText(label).width+26;
+    ctx.fillStyle=lk.open?'rgba(6,90,70,.85)':'rgba(20,32,46,.85)';rr(p.x-tw/2,p.y+76,tw,34,17);ctx.fill();
+    ctx.fillStyle='#fff';ctx.fillText(label,p.x,p.y+100);ctx.textAlign='left';
+    if(G.hintSpot==='lock'+i){ctx.strokeStyle='#06d6a0';ctx.lineWidth=5;ctx.setLineDash([12,8]);
+      rr(p.x-80,p.y-16,160,140,18);ctx.stroke();ctx.setLineDash([])}
+  });
+}
+function drawDoor(S){
+  const x=1086,y=300,w=150,h=300,all=G.openCount>=3;
+  ctx.fillStyle='#5a3a17';rr(x-10,y-10,w+20,h+10,14);ctx.fill();
+  ctx.fillStyle=all?'#ffe9a8':`hsl(${G.hue},40%,38%)`;rr(x,y,w,h,10);ctx.fill();
+  if(all){const g=ctx.createRadialGradient(x+w/2,y+h/2,10,x+w/2,y+h/2,220);
+    g.addColorStop(0,'rgba(255,240,170,.95)');g.addColorStop(1,'rgba(255,240,170,0)');
+    ctx.fillStyle=g;ctx.fillRect(x-90,y-60,w+180,h+120);}
+  ctx.font='58px serif';ctx.textAlign='center';ctx.fillText(all?'🌈':'🚪',x+w/2,y+110);
+  ctx.font='800 22px "Segoe UI",sans-serif';ctx.fillStyle=all?'#7a4a00':'#fff';
+  ctx.fillText(all?(lang==='zh'?'出口！':'EXIT!'):(G.openCount+' / 3 🔒'),x+w/2,y+168);
+  ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(x+w-26,y+190,11,0,7);ctx.fill();ctx.textAlign='left';
+}
+// ---------- interaction ----------
+function refresh(){
+  $('roomName').textContent='· '+L().wings[G.wing]+' '+(G.num+1)+' / 64';
+  $('lockPill').textContent='🔒 '+G.openCount+' / 3 '+L().locks;
+  $('seasonPill').textContent=L().season[G.season];
+  $('hintBtn').textContent=L().hint+' ('+G.hints+')';
+  $('menuBtn').textContent='☰ '+L().menu;
+  $('langBtn').textContent=lang==='zh'?'EN':'中文';
+  $('invLabel').textContent=L().inv;
+  const sl=$('slots');sl.innerHTML='';
+  for(let i=0;i<6;i++){const d=document.createElement('div');d.className='slot'+(G.inv[i]?' full':'')+(G.sel===i?' sel':'');
+    if(G.inv[i]){d.innerHTML=G.inv[i].e+'<span>'+G.inv[i].name+'</span>'}
+    d.onclick=()=>{G.sel=G.sel===i?-1:i;refresh()};sl.appendChild(d)}
+}
+function burst(x,y){const e=SEASON[G.season].part;for(let i=0;i<22;i++)G.particles.push({x,y,vx:(Math.random()-0.5)*7,vy:-Math.random()*5-1,life:44,e})}
+function openLock(i){
+  const lk=G.locks[i];if(lk.open){say(L().already);return}
+  lk.open=true;G.openCount++;G.season=(G.season+1)%4;G.flash=26;G.hintSpot=null;
+  burst(LOCK_POS[i].x,LOCK_POS[i].y+30);toast(L().season[G.season]+' !');
+  say(L().opened);refresh();
+  if(G.openCount>=3)setTimeout(winRoom,900);
+}
+function winRoom(){
+  save.done[G.idx]=1;save.cur=Math.min(63,G.idx+1);persist();
+  $('winTitle').textContent='🎉 '+L().win;
+  $('winText').textContent=Object.keys(save.done).length>=64?L().allDone:L().winText+' ('+Object.keys(save.done).length+'/64)';
+  $('nextBtn').textContent=L().next;$('winMenu').textContent='☰ '+L().menu;
+  $('winModal').className='modal on';
+}
+function searchSpot(k){
+  if(G.searched[k]){say(L().nothing);return}
+  G.searched[k]=1;G.hintSpot=null;
+  if(k===G.keySpot){G.inv.push({e:'🗝️',name:L().key,type:'key'});say(L().found+'🗝️ '+L().key);burst(SPOTS[k].x+70,SPOTS[k].y+60)}
+  else if(k===G.gemSpot){G.inv.push({e:'💎',name:L().gem,type:'gem'});say(L().found+'💎 '+L().gem)}
+  else if(k===G.noteSpot){showClue('📜',G.code,lang==='zh'?'纸条上写着一串数字……和画框角落的一样。':'A note with numbers… the same as on the painting.')}
+  else say(L().nothing);
+  refresh();
+}
+function showClue(art,big,text){
+  $('clueTitle').textContent='🔍 '+L().clue;$('clueArt').textContent=art;
+  $('clueBig').textContent=big;$('clueText').textContent=text;$('clueClose').textContent=L().close;
+  $('clueModal').className='modal on';
+}
+let curLock=-1,codeEntry='',dialState=[0,0,0];
+function showLock(i){
+  const lk=G.locks[i];curLock=i;codeEntry='';dialState=[0,0,0];
+  $('lockTitle').textContent=(lk.type==='code'?'🔢 ':lk.type==='dial'?'🎛️ ':'🗝️ ')+
+    (lk.type==='code'?L().keypad:lk.type==='dial'?L().dial:L().keylock);
+  $('lockDesc').textContent=lk.type==='code'?L().keypadDesc:lk.type==='dial'?L().dialDesc:L().keyDesc;
+  $('keypadBox').style.display=lk.type==='code'?'block':'none';
+  $('dialBox').style.display=lk.type==='dial'?'flex':'none';
+  $('keyBox').style.display=lk.type==='key'?'block':'none';
+  $('lockOk').textContent=lk.type==='key'?L().useKey:L().try;
+  $('lockClose').textContent=L().close;
+  updCode();updDials();
+  $('lockModal').className='modal on';
+}
+function updCode(){$('codeDisp').textContent=(codeEntry+'____').slice(0,4)}
+function updDials(){const b=$('dialBox');b.innerHTML='';
+  dialState.forEach((d,i)=>{const div=document.createElement('div');div.className='dial';
+    div.innerHTML='<div class="face">'+SYMBOLS[d]+'</div>';
+    const btn=document.createElement('button');btn.textContent='▲';
+    btn.onclick=()=>{dialState[i]=(dialState[i]+1)%8;updDials()};
+    div.appendChild(btn);b.appendChild(div)})}
+(function buildPad(){const pad=$('pad');
+  [1,2,3,4,5,6,7,8,9,'C',0,'⌫'].forEach(n=>{const b=document.createElement('button');b.textContent=n;
+    b.onclick=()=>{if(n==='C')codeEntry='';else if(n==='⌫')codeEntry=codeEntry.slice(0,-1);
+      else if(codeEntry.length<4)codeEntry+=n;updCode()};
+    pad.appendChild(b)})})();
+$('lockOk').onclick=()=>{
+  const lk=G.locks[curLock];let ok=false;
+  if(lk.type==='code')ok=codeEntry===G.code;
+  else if(lk.type==='dial')ok=dialState.every((d,i)=>d===G.dial[i]);
+  else{const ki=G.inv.findIndex(it=>it.type==='key');
+    if(ki<0){say(L().needKey);$('lockModal').className='modal';return}
+    G.inv.splice(ki,1);ok=true}
+  $('lockModal').className='modal';
+  if(ok)openLock(curLock);else{say(L().wrong);toast('❌')}
+  refresh();
+};
+$('lockClose').onclick=()=>$('lockModal').className='modal';
+$('clueClose').onclick=()=>$('clueModal').className='modal';
+$('nextBtn').onclick=()=>{$('winModal').className='modal';newRoom(Math.min(63,G.idx+1))};
+$('winMenu').onclick=()=>{$('winModal').className='modal';showMenu()};
+$('langBtn').onclick=()=>{lang=lang==='zh'?'en':'zh';localStorage.setItem('sl-lang',lang);refresh();say(L().start)};
+$('hintBtn').onclick=()=>{
+  if(G.hints<=0)return;G.hints--;
+  const keyLock=G.locks.findIndex(l=>l.type==='key'&&!l.open);
+  if(keyLock>=0&&!G.inv.some(it=>it.type==='key')&&!G.searched[G.keySpot])G.hintSpot=G.keySpot;
+  else{const li=G.locks.findIndex(l=>!l.open);G.hintSpot=li>=0?'lock'+li:null}
+  say(L().hintMsg);refresh();
+};
+function showMenu(){
+  $('menuSub').textContent=L().rooms;$('menu').className='on';
+  const g=$('grid');g.innerHTML='';
+  ROOMS.forEach((r,i)=>{const b=document.createElement('button');
+    const unlocked=i===0||save.done[i-1]||save.done[i];
+    b.className='roomBtn'+(save.done[i]?' done':'')+(unlocked?'':' locked');
+    b.innerHTML=WING_ICON[r.wing]+' '+(i+1)+'<small>'+L().wings[r.wing]+' '+(r.num+1)+(save.done[i]?' ✓':'')+'</small>';
+    b.onclick=()=>{if(!unlocked)return;$('menu').className='';newRoom(i)};
+    g.appendChild(b)});
+}
+$('menuBtn').onclick=()=>{$('menu').className==='on'?$('menu').className='':showMenu()};
+function tapAt(x,y){
+  if($('menu').className==='on')return;
+  if(document.querySelector('.modal.on'))return;
+  // door
+  if(x>1076&&x<1246&&y>290&&y<610){if(G.openCount>=3)winRoom();else say(L().doorLocked);return}
+  for(let i=0;i<3;i++){const p=LOCK_POS[i];
+    if(Math.abs(x-p.x)<85&&y>p.y-20&&y<p.y+125){G.locks[i].open?say(L().already):showLock(i);return}}
+  for(const k in SPOTS){const s=SPOTS[k];
+    if(x>s.x&&x<s.x+s.w&&y>s.y&&y<s.y+s.h){
+      if(k==='painting')showClue('🖼️',G.code,lang==='zh'?'画框角落刻着四个数字。':'Four digits carved on the painting frame.');
+      else if(k==='shelf')showClue('📚',G.dial.map(d=>SYMBOLS[d]).join(' '),lang==='zh'?'三本书脊上画着符号，顺序就是转盘的顺序。':'Symbols on three book spines — the dial order.');
+      else if(k==='clock')showClue('🕰️','🕐 '+G.code[0]+' · '+G.code[1],lang==='zh'?'时钟的指针停在奇怪的位置……':'The clock hands stopped somewhere odd…');
+      else searchSpot(k);
+      return}}
+}
+// pointer+touch dual path, same-finger dedupe by time+pos
+let lastTap={t:0,x:-99,y:-99};
+function stagePos(cx,cy){const r=$('stage').getBoundingClientRect();
+  return{x:(cx-r.left)/r.width*1280,y:(cy-r.top)/r.height*800}}
+function handleTap(cx,cy){const now=performance.now(),p=stagePos(cx,cy);
+  if(now-lastTap.t<350&&Math.abs(p.x-lastTap.x)<24&&Math.abs(p.y-lastTap.y)<24)return;
+  lastTap={t:now,x:p.x,y:p.y};tapAt(p.x,p.y)}
+cv.addEventListener('pointerdown',e=>handleTap(e.clientX,e.clientY));
+cv.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];handleTap(t.clientX,t.clientY)},{passive:false});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')document.querySelectorAll('.modal.on').forEach(m=>m.className='modal');
+  if($('lockModal').className==='modal on'&&/^[0-9]$/.test(e.key)&&codeEntry.length<4){codeEntry+=e.key;updCode()}
+  if(e.key==='Enter'&&$('lockModal').className==='modal on')$('lockOk').click();
+});
+// stage scaling
+function fit(){const s=Math.min(innerWidth/1280,innerHeight/800);
+  const st=$('stage');st.style.transform=`translate(${(innerWidth-1280*s)/2}px,${(innerHeight-800*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+// shot staging
+const shot=QS.get('shot');
+newRoom(shot?2:save.cur);
+if(shot){
+  G.inv=[{e:'🗝️',name:L().key,type:'key'},{e:'💎',name:L().gem,type:'gem'}];
+  if(shot==='keypad'){G.season=1;refresh();showLock(G.locks.findIndex(l=>l.type==='code'));codeEntry=G.code.slice(0,2);updCode()}
+  else if(shot==='dial'){G.season=2;G.locks[0].open=true;G.openCount=1;refresh();showLock(G.locks.findIndex(l=>l.type==='dial'));dialState=[G.dial[0],(G.dial[1]+1)%8,G.dial[2]];updDials()}
+  else if(shot==='winter'){G.season=3;G.locks[0].open=true;G.locks[1].open=true;G.openCount=2;refresh()}
+  else{G.season=0;refresh()}
+}
+draw();
+// ---------- self tests ----------
+if(QS.get('test')){
+  const out=[];let pass=0,fail=0;const ok=(n,c)=>{c?pass++:fail++;out.push((c?'PASS ':'FAIL ')+n)};
+  ok('64 rooms',ROOMS.length===64);
+  ok('192 locks',ROOMS.reduce((a,r)=>a+r.locks.length,0)===192);
+  ok('every room has key+code+dial',ROOMS.every(r=>['key','code','dial'].every(t=>r.locks.some(l=>l.type===t))));
+  ok('codes 4-digit',ROOMS.every(r=>/^\d{4}$/.test(r.code)));
+  ok('dial in range',ROOMS.every(r=>r.dial.every(d=>d>=0&&d<8)));
+  ok('key spot valid',ROOMS.every(r=>SPOTS[r.keySpot]&&r.keySpot!==r.gemSpot));
+  // simulate solving every room: search key spot, enter code, set dials
+  let solved=0;
+  for(let i=0;i<64;i++){newRoom(i);searchSpot(G.keySpot);
+    const hasKey=G.inv.some(it=>it.type==='key');
+    G.locks.forEach((lk,li)=>{if(lk.type==='code'){codeEntry=G.code;curLock=li;$('lockOk').onclick()}
+      else if(lk.type==='dial'){dialState=G.dial.slice();curLock=li;$('lockOk').onclick()}
+      else{curLock=li;$('lockOk').onclick()}});
+    if(hasKey&&G.openCount===3)solved++}
+  ok('all 64 rooms solvable end-to-end',solved===64);
+  ok('season rotates 4 per room',(()=>{newRoom(0);const s0=G.season;openLock(0);return G.season===(s0+1)%4})());
+  ok('wrong code rejected',(()=>{newRoom(1);const li=G.locks.findIndex(l=>l.type==='code');
+    codeEntry='0000'===G.code?'1111':'0000';curLock=li;$('lockOk').onclick();return !G.locks[li].open})());
+  ok('save sanitized',typeof save.done==='object');
+  $('winModal').className='modal';
+  out.push(pass+' passed, '+fail+' failed');
+  const el=$('testOut');el.style.display='block';el.textContent=(fail?'TESTS FAIL\n':'TESTS PASS\n')+out.join('\n');
+  document.title=fail?'TESTS FAIL':'TESTS PASS';
+}
+</script>
+</body></html>

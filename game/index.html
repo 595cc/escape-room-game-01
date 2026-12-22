@@ -35,7 +35,12 @@ button{cursor:pointer;font-family:inherit}
 .pad button:active{transform:translateY(2px);box-shadow:none}
 .dials{display:flex;justify-content:center;gap:18px;margin-bottom:16px}
 .dial{width:92px}
-.dial .face{font-size:52px;background:#22303f;border-radius:16px;padding:10px 0;color:#ffd166}
+.dial .face{font-size:52px;background:#22303f;border-radius:16px;padding:10px 0;color:#ffd166;height:86px;line-height:66px}
+.dial .dn{margin-top:6px;background:#fff!important;box-shadow:0 3px 0 #d8b98a}
+.card{min-height:340px}
+#rotateHint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;background:rgba(10,18,28,.92);color:#ffd166;font:800 16px system-ui,sans-serif;padding:10px 18px;border-radius:999px;display:none;white-space:nowrap}
+@media (orientation:portrait){#rotateHint{display:block}}
+#menuClose{position:absolute;top:76px;right:28px}
 .dial button{width:100%;font-size:20px;margin-top:6px;padding:6px 0;border-radius:10px;border:none;background:#ffb703;font-weight:800}
 #clueArt{font-size:64px;line-height:1.25;margin:6px 0}
 #clueBig{font-size:40px;font-weight:800;letter-spacing:6px;color:#b3541e}
@@ -59,7 +64,9 @@ button{cursor:pointer;font-family:inherit}
   <div id="title">🔐 SEASONLOCK<small id="roomName"></small></div>
   <div class="pill" id="lockPill"></div>
   <div class="pill" id="seasonPill"></div>
+  <button class="btn ghost" id="journalBtn"></button>
   <button class="btn ghost" id="hintBtn"></button>
+  <button class="btn ghost" id="soundBtn">🔊</button>
   <button class="btn ghost" id="menuBtn"></button>
   <button class="btn ghost" id="langBtn">EN</button>
 </div>
@@ -80,8 +87,14 @@ button{cursor:pointer;font-family:inherit}
   <h2 id="winTitle"></h2><div style="font-size:76px">🚪🌈</div><p id="winText"></p>
   <div class="row"><button class="btn" id="nextBtn"></button><button class="btn ghost" id="winMenu" style="color:#33230a;border-color:#b98"></button></div>
 </div></div>
+<div class="modal" id="journalModal"><div class="card">
+  <h2 id="journalTitle"></h2><div id="clueArt" style="font-size:44px">📓</div><p id="journalText" style="font-size:21px;font-weight:700"></p>
+  <div class="row"><button class="btn" id="journalClose"></button></div>
+</div></div>
 <div id="toast"></div><div id="testOut"></div>
+<button class="btn" id="menuClose" style="display:none">✕</button>
 </div>
+<div id="rotateHint">📱 横屏玩效果更好 · Rotate for a bigger room</div>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -95,7 +108,7 @@ const T={
   opened:'咔哒！锁开了——季节轮转了！',found:'找到了：',nothing:'这里没什么了。',clue:'线索',close:'关上',try:'试一试',useKey:'用钥匙开',
   keypad:'密码锁',dial:'符号转盘',keylock:'钥匙锁',keypadDesc:'输入 4 位密码。密码藏在房间的明处线索里。',dialDesc:'转动转盘，对齐线索里的符号顺序。',keyDesc:'一把结实的锁，需要对应的钥匙。',
   win:'逃出去了！',winText:'三把锁全开，季节转满一圈，门开了。',next:'下一间 →',allDone:'64 间房全部逃出！你是四季锁屋大师！',
-  hintMsg:'✨ 发光的地方值得一看。',key:'钥匙',tool:'工具',gem:'宝石',note:'纸条',already:'已经开了。',doorLocked:'门还锁着，开完三把锁才能出去。'},
+  hintMsg:'✨ 发光的地方值得一看。',journal:'📓 线索本',journalEmpty:'还没发现线索。点一点画、书架和时钟。',noHints:'提示用完了——线索都在房间明处，仔细看看画和书架。',gemCount:'宝石',key:'钥匙',tool:'工具',gem:'宝石',note:'纸条',already:'已经开了。',doorLocked:'门还锁着，开完三把锁才能出去。'},
  en:{rooms:'64 rooms · 192 locks · every lock turns the season',inv:'ITEMS',hint:'💡 Hint',menu:'Rooms',locks:'locks',season:['🌸 SPRING','☀️ SUMMER','🍂 AUTUMN','❄️ WINTER'],
   wings:['Greenhouse','Observatory','Kitchen','Library','Bathhouse','Workshop','Aquarium','Attic'],room:'Room',
   start:'Tap things in the room: find clues, grab items, open locks. Every lock you open turns the season!',
@@ -103,7 +116,7 @@ const T={
   opened:'Click! Lock open — the season turns!',found:'Found: ',nothing:'Nothing more here.',clue:'Clue',close:'Close',try:'Try it',useKey:'Use key',
   keypad:'Keypad lock',dial:'Symbol dials',keylock:'Key lock',keypadDesc:'Enter the 4-digit code. It hides in a plain-sight clue in this room.',dialDesc:'Turn the dials to match the symbol order in the clue.',keyDesc:'A sturdy lock. It needs its key.',
   win:'You escaped!',winText:'All three locks open, the season turned full circle, and the door swings wide.',next:'Next room →',allDone:'All 64 rooms escaped! Seasonlock master!',
-  hintMsg:'✨ The glowing spot is worth a look.',key:'Key',tool:'Tool',gem:'Gem',note:'Note',already:'Already open.',doorLocked:'The door is still locked — open all three locks first.'}};
+  hintMsg:'✨ The glowing spot is worth a look.',journal:'📓 Clues',journalEmpty:'No clues found yet. Tap the painting, bookshelf and clock.',noHints:'No hints left — every clue is in plain sight. Check the painting and bookshelf.',gemCount:'Gems',key:'Key',tool:'Tool',gem:'Gem',note:'Note',already:'Already open.',doorLocked:'The door is still locked — open all three locks first.'}};
 const L=()=>T[lang];
 function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 const SYMBOLS=['☀️','🌙','⭐','🌸','🍂','❄️','🌊','🔥'];
@@ -116,7 +129,7 @@ function genRoom(idx){
   const dial=[0,0,0].map(()=>Math.floor(r()*8));
   const order=['key','code','dial'].sort(()=>r()-0.5);
   const locks=order.map((type,i)=>({type,id:i,open:false,code,dial:dial.slice()}));
-  const spots=['plant','shelf','rug','painting','clock','box'].sort(()=>r()-0.5);
+  const spots=['plant','rug','box'].sort(()=>r()-0.5); // items only in searchable spots; painting/shelf/clock are clue spots
   return {idx,wing,num,locks,code,dial,keySpot:spots[0],gemSpot:spots[1],noteSpot:spots[2],
     season0:Math.floor(r()*4),hue:WING_HUE[wing]+Math.floor(r()*24-12)};
 }
@@ -126,29 +139,43 @@ let save={done:{},cur:0};
 try{const s=JSON.parse(localStorage.getItem('sl-save')||'null');if(s&&typeof s==='object'&&s.done&&typeof s.done==='object')save={done:s.done,cur:Math.min(63,Math.max(0,s.cur|0))}}catch(e){}
 let G=null;
 function newRoom(idx){
+  if(G&&G.winTimer)clearTimeout(G.winTimer);
+  document.querySelectorAll('.modal.on').forEach(m=>m.className='modal');
+  $('menu').className='';$('menuClose').style.display='none';
   const base=ROOMS[idx];
   G={idx,wing:base.wing,num:base.num,hue:base.hue,season:base.season0,locks:base.locks.map(l=>({...l,open:false})),
      code:base.code,dial:base.dial,keySpot:base.keySpot,gemSpot:base.gemSpot,noteSpot:base.noteSpot,
-     inv:[],sel:-1,searched:{},hintSpot:null,hints:3,openCount:0,particles:[],shake:0,flash:0};
+     inv:[],sel:-1,searched:{},seen:{},hintSpot:null,hints:3,openCount:0,particles:[],shake:0,flash:0,seasonFx:0};
   say(L().start); refresh();
 }
 function persist(){try{localStorage.setItem('sl-save',JSON.stringify(save))}catch(e){}}
 function say(m){$('msg').textContent=m}
+let AC=null,soundOn=localStorage.getItem('sl-sound')!=='0';
+function beep(f,d,type='sine',g=0.08){if(!soundOn)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.value=f;
+  gn.gain.setValueAtTime(g,AC.currentTime);gn.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+d);
+  o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function chime(){[660,880,1320].forEach((f,i)=>setTimeout(()=>beep(f,0.22,'triangle',0.09),i*90))}
 function toast(m){const t=$('toast');t.textContent=m;t.className='on';clearTimeout(t._h);t._h=setTimeout(()=>t.className='',1600)}
 // ---------- scene painting ----------
 const cv=$('cv'),ctx=cv.getContext('2d');
 const SEASON=[
- {sky:'#bfe8ff',wall:'#f7e8c9',floor:'#c98d54',accent:'#ff8fab',part:'🌸',ground:'#8fd07a'},
- {sky:'#8fd8ff',wall:'#fff3d6',floor:'#d9a05b',accent:'#ffb703',part:'✨',ground:'#5fbf77'},
- {sky:'#ffd9a0',wall:'#f5dfc0',floor:'#b87a45',accent:'#e76f51',part:'🍂',ground:'#d9a05b'},
- {sky:'#cfe4ff',wall:'#e8eef7',floor:'#9db4cc',accent:'#4cc9f0',part:'❄️',ground:'#ffffff'}];
+ {sky:'#aee3ff',wall:'#f9ecd2',floor:'#c98d54',accent:'#ff6b9d',part:'🌸',ground:'#7cc96f',tint:'rgba(255,150,190,.10)',rug:'#ff9eb8',curtain:'#ff8fab'},
+ {sky:'#6fd3ff',wall:'#fff6da',floor:'#dda55e',accent:'#ff9e00',part:'✨',ground:'#43b968',tint:'rgba(255,205,60,.10)',rug:'#ffd166',curtain:'#ffb703'},
+ {sky:'#ffc98a',wall:'#f7e3c2',floor:'#a96f3e',accent:'#e4572e',part:'🍂',ground:'#c98a3d',tint:'rgba(240,120,50,.12)',rug:'#e76f51',curtain:'#d95d39'},
+ {sky:'#bcd9ff',wall:'#e6eef8',floor:'#8fa9c4',accent:'#2196c9',part:'❄️',ground:'#ffffff',tint:'rgba(120,180,255,.14)',rug:'#7fc8e8',curtain:'#4cc9f0'}];
 let tick=0;
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 function draw(){
   tick++;const S=SEASON[G.season],hue=G.hue;
   // wall + floor
-  ctx.fillStyle=S.wall;ctx.fillRect(0,0,1280,560);
-  ctx.fillStyle=S.floor;ctx.fillRect(0,560,1280,240);
+  const wg=ctx.createLinearGradient(0,0,0,560);wg.addColorStop(0,S.wall);wg.addColorStop(1,'#e8d5ae');
+  ctx.fillStyle=wg;ctx.fillRect(0,0,1280,560);
+  ctx.fillStyle=`hsl(${hue},42%,80%)`;ctx.fillRect(0,470,1280,90);
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(0,470,1280,5);
+  ctx.font='230px serif';ctx.globalAlpha=0.10;ctx.fillText(WING_ICON[G.wing],300,430);ctx.globalAlpha=1;
+  const fg=ctx.createLinearGradient(0,560,0,800);fg.addColorStop(0,S.floor);fg.addColorStop(1,'#7a4a21');
+  ctx.fillStyle=fg;ctx.fillRect(0,560,1280,240);
   ctx.fillStyle='rgba(0,0,0,.08)';for(let i=0;i<9;i++)ctx.fillRect(0,560+i*28,1280,3);
   ctx.fillStyle=`hsl(${hue},45%,72%)`;ctx.fillRect(0,548,1280,14);
   // wallpaper stripes
@@ -168,6 +195,12 @@ function draw(){
   if(G.season===0){ctx.font='24px serif';for(let i=0;i<10;i++){const px=wx+((i*83+tick*0.8)%ww),py=wy+((i*53+tick*1.2)%wh);ctx.fillText('🌸',px,py)}}
   ctx.restore();
   ctx.fillStyle='#7a4a21';ctx.fillRect(wx+ww/2-6,wy,12,wh);ctx.fillRect(wx,wy+wh/2-6,ww,12);
+  ctx.fillStyle=S.curtain;
+  ctx.beginPath();ctx.moveTo(wx-16,wy-16);ctx.quadraticCurveTo(wx+64,wy+120,wx+30,wy+wh+6);ctx.lineTo(wx-16,wy+wh+6);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(wx+ww+16,wy-16);ctx.quadraticCurveTo(wx+ww-64,wy+120,wx+ww-30,wy+wh+6);ctx.lineTo(wx+ww+16,wy+wh+6);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#8a5a2b';rr(wx-24,wy+wh+12,ww+48,18,8);ctx.fill();
+  ctx.font='34px serif';ctx.fillText(G.season===3?'⛄':G.season===2?'🎃':G.season===1?'🌻':'🌷',wx+18,wy+wh+8);
+  ctx.fillText(G.season===3?'❄️':G.season===2?'🍂':G.season===1?'🦋':'🐝',wx+ww-52,wy+wh+8);
   // season banner over window
   ctx.fillStyle=S.accent;rr(wx+ww/2-118,wy-52,236,44,22);ctx.fill();
   ctx.fillStyle='#fff';ctx.font='800 26px "Segoe UI",sans-serif';ctx.textAlign='center';
@@ -180,6 +213,10 @@ function draw(){
   // particles burst
   G.particles=G.particles.filter(p=>p.life>0);
   for(const p of G.particles){p.x+=p.vx;p.y+=p.vy;p.vy+=0.12;p.life--;ctx.font='26px serif';ctx.fillText(p.e,p.x,p.y)}
+  ctx.fillStyle=S.tint;ctx.fillRect(0,0,1280,800);
+  if(G.seasonFx>0){const fx=(46-G.seasonFx)/46*1500-110;const sg=ctx.createLinearGradient(fx-160,0,fx+160,0);
+    sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(0.5,S.tint.replace(/\.[0-9]+\)/,'.55)'));sg.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=sg;ctx.fillRect(0,0,1280,800);G.seasonFx--}
   if(G.flash>0){ctx.fillStyle=`rgba(255,240,180,${G.flash/28})`;ctx.fillRect(0,0,1280,800);G.flash--}
   requestAnimationFrame(draw);
 }
@@ -187,7 +224,7 @@ function draw(){
 const SPOTS={
  plant:{x:120,y:430,w:150,h:170,e:'🪴'}, shelf:{x:90,y:180,w:190,h:210,e:'📚'},
  rug:{x:480,y:610,w:330,h:90,e:'🧶'}, painting:{x:880,y:120,w:210,h:170,e:'🖼️'},
- clock:{x:1130,y:110,w:110,h:150,e:'🕰️'}, box:{x:920,y:470,w:170,h:120,e:'🧰'}};
+ clock:{x:1130,y:110,w:110,h:150,e:'🕰️'}, box:{x:862,y:478,w:168,h:118,e:'🧰'}};
 const LOCK_POS=[{x:385,y:470},{x:665,y:470},{x:975,y:315}]; // chest, cabinet, door-lock panel
 function drawProps(S){
   for(const k in SPOTS){const s=SPOTS[k];
@@ -195,7 +232,9 @@ function drawProps(S){
       ctx.fillStyle=S.sky;rr(s.x+12,s.y+12,s.w-24,s.h-24,6);ctx.fill();
       ctx.font='62px serif';ctx.fillText(['🌸','🌻','🍁','⛄'][G.season],s.x+66,s.y+108);
       // plain-sight clue: code digits on painting corner
-      ctx.fillStyle='#b3541e';ctx.font='800 30px Consolas,monospace';ctx.fillText(G.code,s.x+52,s.y+s.h-16);}
+      ctx.fillStyle='#fff3d6';rr(s.x+38,s.y+s.h-52,134,42,10);ctx.fill();
+      ctx.strokeStyle='#b3541e';ctx.lineWidth=3;rr(s.x+38,s.y+s.h-52,134,42,10);ctx.stroke();
+      ctx.fillStyle='#b3541e';ctx.font='800 34px Consolas,monospace';ctx.fillText(G.code,s.x+52,s.y+s.h-20);}
     else if(k==='clock'){ctx.fillStyle='#5a3a17';rr(s.x,s.y,s.w,s.h,14);ctx.fill();
       ctx.fillStyle='#fff8ea';ctx.beginPath();ctx.arc(s.x+55,s.y+58,44,0,7);ctx.fill();
       ctx.strokeStyle='#33230a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(s.x+55,s.y+58);
@@ -208,15 +247,24 @@ function drawProps(S){
       for(let r2=0;r2<3;r2++){ctx.fillStyle='#6b421e';ctx.fillRect(s.x+10,s.y+62+r2*66,s.w-20,8);
         for(let i=0;i<7;i++){ctx.fillStyle=cols[(i+r2*2+G.idx)%6];rr(s.x+16+i*24,s.y+14+r2*66,19,48,3);ctx.fill()}}
       // dial clue: symbols on book spines row
-      ctx.font='30px serif';G.dial.forEach((d,i)=>ctx.fillText(SYMBOLS[d],s.x+34+i*52,s.y+s.h+34));}
-    else if(k==='plant'){ctx.font='110px serif';ctx.fillText(G.season===3?'🥀':'🪴',s.x+18,s.y+118);
-      if(G.season===1){ctx.font='40px serif';ctx.fillText('🌺',s.x+86,s.y+44)}}
-    else if(k==='rug'){ctx.fillStyle=`hsl(${G.hue},55%,55%)`;ctx.beginPath();ctx.ellipse(s.x+s.w/2,s.y+45,s.w/2,46,0,0,7);ctx.fill();
-      ctx.fillStyle=`hsl(${G.hue},65%,68%)`;ctx.beginPath();ctx.ellipse(s.x+s.w/2,s.y+45,s.w/2-34,32,0,0,7);ctx.fill();
-      ctx.font='34px serif';ctx.fillText('✿',s.x+s.w/2-16,s.y+58);}
+      ctx.fillStyle='#fff3d6';rr(s.x+16,s.y+s.h+6,158,46,12);ctx.fill();
+      ctx.strokeStyle='#b3541e';ctx.lineWidth=3;rr(s.x+16,s.y+s.h+6,158,46,12);ctx.stroke();
+      ctx.font='32px serif';G.dial.forEach((d,i)=>ctx.fillText(SYMBOLS[d],s.x+30+i*50,s.y+s.h+40));}
+    else if(k==='plant'){ctx.font='104px serif';ctx.fillText(['🪴','🌴','🍂','🥀'][G.season],s.x+20,s.y+116);
+      ctx.font='38px serif';ctx.fillText(['🌷','🌺','🍄','⛄'][G.season],s.x+98,s.y+128);}
+    else if(k==='rug'){ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(s.x+s.w/2,s.y+52,s.w/2,46,0,0,7);ctx.fill();
+      ctx.fillStyle=S.rug;ctx.beginPath();ctx.ellipse(s.x+s.w/2,s.y+45,s.w/2,46,0,0,7);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.ellipse(s.x+s.w/2,s.y+45,s.w/2-36,32,0,0,7);ctx.fill();
+      ctx.font='30px serif';for(let i=-2;i<=2;i++)ctx.fillText(S.part,s.x+s.w/2+i*56-14,s.y+56);}
     else if(k==='box'){ctx.fillStyle='#a9713a';rr(s.x,s.y+34,s.w,s.h-34,12);ctx.fill();
       ctx.fillStyle='#8a5a2b';rr(s.x-6,s.y+14,s.w+12,36,12);ctx.fill();
       ctx.font='40px serif';ctx.fillText('🧰',s.x+62,s.y+96);}
+    const isClue=(k==='painting'&&!G.seen.code)||(k==='shelf'&&!G.seen.dial)||(k==='clock'&&!G.seen.clock);
+    const isSearch=['plant','rug','box'].includes(k)&&!G.searched[k];
+    if(isClue||isSearch){const bx=s.x+s.w-6,by=s.y+6+Math.sin(tick/16)*3;
+      ctx.fillStyle='#ffb703';ctx.beginPath();ctx.arc(bx,by,17,0,7);ctx.fill();
+      ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
+      ctx.font='19px serif';ctx.textAlign='center';ctx.fillText(isClue?'🔍':'✋',bx,by+7);ctx.textAlign='left'}
     if(G.hintSpot===k){ctx.strokeStyle='#06d6a0';ctx.lineWidth=5;ctx.setLineDash([12,8]);
       rr(s.x-8,s.y-8,s.w+16,s.h+16,18);ctx.stroke();ctx.setLineDash([])}
   }
@@ -224,8 +272,15 @@ function drawProps(S){
 function drawLocks(S){
   G.locks.forEach((lk,i)=>{const p=LOCK_POS[i];
     // furniture under lock
-    if(i<2){ctx.fillStyle=i?'#7c5cbf':'#2a9d8f';rr(p.x-95,p.y-6,190,120,16);ctx.fill();
-      ctx.fillStyle='rgba(255,255,255,.25)';rr(p.x-95,p.y-6,190,30,16);ctx.fill();}
+    if(i<2){ctx.fillStyle='rgba(0,0,0,.18)';rr(p.x-88,p.y+4,190,120,16);ctx.fill();
+      ctx.fillStyle=i?'#7c5cbf':'#2a9d8f';rr(p.x-95,p.y-6,190,120,16);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.25)';rr(p.x-95,p.y-6,190,30,16);ctx.fill();
+      ctx.strokeStyle='rgba(0,0,0,.22)';ctx.lineWidth=3;rr(p.x-78,p.y+34,156,62,10);ctx.stroke();
+      ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(p.x-58,p.y+65,7,0,7);ctx.arc(p.x+58,p.y+65,7,0,7);ctx.fill();}
+    else{ctx.fillStyle='rgba(0,0,0,.16)';rr(p.x-72,p.y-24,150,150,18);ctx.fill();
+      ctx.fillStyle='#3d5a80';rr(p.x-78,p.y-30,150,150,18);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.22)';rr(p.x-78,p.y-30,150,34,18);ctx.fill();
+      ctx.font='26px serif';ctx.fillText('⚙️',p.x-62,p.y-2);ctx.fillText('⚙️',p.x+38,p.y+112);}
     const bob=Math.sin(tick/22+i*2)*3;
     ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.arc(p.x,p.y+40+bob,42,0,7);ctx.fill();
     ctx.strokeStyle=S.accent;ctx.lineWidth=4;ctx.stroke();
@@ -247,6 +302,7 @@ function drawDoor(S){
   if(all){const g=ctx.createRadialGradient(x+w/2,y+h/2,10,x+w/2,y+h/2,220);
     g.addColorStop(0,'rgba(255,240,170,.95)');g.addColorStop(1,'rgba(255,240,170,0)');
     ctx.fillStyle=g;ctx.fillRect(x-90,y-60,w+180,h+120);}
+  ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=4;rr(x+18,y+22,w-36,104,10);ctx.stroke();rr(x+18,y+196,w-36,80,10);ctx.stroke();
   ctx.font='58px serif';ctx.textAlign='center';ctx.fillText(all?'🌈':'🚪',x+w/2,y+110);
   ctx.font='800 22px "Segoe UI",sans-serif';ctx.fillStyle=all?'#7a4a00':'#fff';
   ctx.fillText(all?(lang==='zh'?'出口！':'EXIT!'):(G.openCount+' / 3 🔒'),x+w/2,y+168);
@@ -258,6 +314,8 @@ function refresh(){
   $('lockPill').textContent='🔒 '+G.openCount+' / 3 '+L().locks;
   $('seasonPill').textContent=L().season[G.season];
   $('hintBtn').textContent=L().hint+' ('+G.hints+')';
+  $('journalBtn').textContent=L().journal;
+  $('soundBtn').textContent=soundOn?'🔊':'🔇';
   $('menuBtn').textContent='☰ '+L().menu;
   $('langBtn').textContent=lang==='zh'?'EN':'中文';
   $('invLabel').textContent=L().inv;
@@ -269,10 +327,10 @@ function refresh(){
 function burst(x,y){const e=SEASON[G.season].part;for(let i=0;i<22;i++)G.particles.push({x,y,vx:(Math.random()-0.5)*7,vy:-Math.random()*5-1,life:44,e})}
 function openLock(i){
   const lk=G.locks[i];if(lk.open){say(L().already);return}
-  lk.open=true;G.openCount++;G.season=(G.season+1)%4;G.flash=26;G.hintSpot=null;
+  lk.open=true;G.openCount++;G.season=(G.season+1)%4;G.flash=26;G.seasonFx=46;G.hintSpot=null;chime();
   burst(LOCK_POS[i].x,LOCK_POS[i].y+30);toast(L().season[G.season]+' !');
   say(L().opened);refresh();
-  if(G.openCount>=3)setTimeout(winRoom,900);
+  if(G.openCount>=3){const wi=G.idx;G.winTimer=setTimeout(()=>{if(G.idx===wi&&G.openCount>=3)winRoom()},900)}
 }
 function winRoom(){
   save.done[G.idx]=1;save.cur=Math.min(63,G.idx+1);persist();
@@ -284,9 +342,9 @@ function winRoom(){
 function searchSpot(k){
   if(G.searched[k]){say(L().nothing);return}
   G.searched[k]=1;G.hintSpot=null;
-  if(k===G.keySpot){G.inv.push({e:'🗝️',name:L().key,type:'key'});say(L().found+'🗝️ '+L().key);burst(SPOTS[k].x+70,SPOTS[k].y+60)}
-  else if(k===G.gemSpot){G.inv.push({e:'💎',name:L().gem,type:'gem'});say(L().found+'💎 '+L().gem)}
-  else if(k===G.noteSpot){showClue('📜',G.code,lang==='zh'?'纸条上写着一串数字……和画框角落的一样。':'A note with numbers… the same as on the painting.')}
+  if(k===G.keySpot){G.inv.push({e:'🗝️',name:L().key,type:'key'});say(L().found+'🗝️ '+L().key);beep(990,0.16,'triangle');burst(SPOTS[k].x+70,SPOTS[k].y+60)}
+  else if(k===G.gemSpot){G.inv.push({e:'💎',name:L().gem,type:'gem'});save.gems=(save.gems||0)+1;persist();say(L().found+'💎 '+L().gem+' ('+save.gems+')');beep(1180,0.18,'triangle')}
+  else if(k===G.noteSpot){G.seen.code=1;showClue('📜',G.code,lang==='zh'?'纸条上写着一串数字……和画框角落的一样。':'A note with numbers… the same as on the painting.')}
   else say(L().nothing);
   refresh();
 }
@@ -314,8 +372,10 @@ function updDials(){const b=$('dialBox');b.innerHTML='';
   dialState.forEach((d,i)=>{const div=document.createElement('div');div.className='dial';
     div.innerHTML='<div class="face">'+SYMBOLS[d]+'</div>';
     const btn=document.createElement('button');btn.textContent='▲';
-    btn.onclick=()=>{dialState[i]=(dialState[i]+1)%8;updDials()};
-    div.appendChild(btn);b.appendChild(div)})}
+    btn.onclick=()=>{dialState[i]=(dialState[i]+1)%8;beep(700+i*120,0.07,'triangle',0.04);updDials()};
+    const dn=document.createElement('button');dn.textContent='▼';dn.className='dn';
+    dn.onclick=()=>{dialState[i]=(dialState[i]+7)%8;beep(500+i*120,0.07,'triangle',0.04);updDials()};
+    div.appendChild(btn);div.appendChild(dn);b.appendChild(div)})}
 (function buildPad(){const pad=$('pad');
   [1,2,3,4,5,6,7,8,9,'C',0,'⌫'].forEach(n=>{const b=document.createElement('button');b.textContent=n;
     b.onclick=()=>{if(n==='C')codeEntry='';else if(n==='⌫')codeEntry=codeEntry.slice(0,-1);
@@ -329,7 +389,7 @@ $('lockOk').onclick=()=>{
     if(ki<0){say(L().needKey);$('lockModal').className='modal';return}
     G.inv.splice(ki,1);ok=true}
   $('lockModal').className='modal';
-  if(ok)openLock(curLock);else{say(L().wrong);toast('❌')}
+  if(ok)openLock(curLock);else{say(L().wrong);toast('❌');beep(160,0.25,'square',0.05)}
   refresh();
 };
 $('lockClose').onclick=()=>$('lockModal').className='modal';
@@ -338,23 +398,39 @@ $('nextBtn').onclick=()=>{$('winModal').className='modal';newRoom(Math.min(63,G.
 $('winMenu').onclick=()=>{$('winModal').className='modal';showMenu()};
 $('langBtn').onclick=()=>{lang=lang==='zh'?'en':'zh';localStorage.setItem('sl-lang',lang);refresh();say(L().start)};
 $('hintBtn').onclick=()=>{
-  if(G.hints<=0)return;G.hints--;
+  if(G.hints<=0){say(L().noHints);return}G.hints--;
   const keyLock=G.locks.findIndex(l=>l.type==='key'&&!l.open);
+  const codeLock=G.locks.some(l=>l.type==='code'&&!l.open),dialLock=G.locks.some(l=>l.type==='dial'&&!l.open);
   if(keyLock>=0&&!G.inv.some(it=>it.type==='key')&&!G.searched[G.keySpot])G.hintSpot=G.keySpot;
+  else if(codeLock&&!G.seen.code)G.hintSpot='painting';
+  else if(dialLock&&!G.seen.dial)G.hintSpot='shelf';
   else{const li=G.locks.findIndex(l=>!l.open);G.hintSpot=li>=0?'lock'+li:null}
   say(L().hintMsg);refresh();
 };
+$('journalBtn').onclick=()=>{
+  $('journalTitle').textContent=L().journal;$('journalClose').textContent=L().close;
+  const parts=[];
+  if(G.seen.code)parts.push('🔢 '+G.code);
+  if(G.seen.dial)parts.push('🎛️ '+G.dial.map(d=>SYMBOLS[d]).join(' '));
+  if(G.seen.clock)parts.push('🕰️ '+G.code[0]+' · '+G.code[1]);
+  $('journalText').textContent=parts.length?parts.join('   '):L().journalEmpty;
+  $('journalModal').className='modal on';
+};
+$('journalClose').onclick=()=>$('journalModal').className='modal';
+$('soundBtn').onclick=()=>{soundOn=!soundOn;localStorage.setItem('sl-sound',soundOn?'1':'0');refresh();if(soundOn)beep(880,0.15,'triangle')}
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('pointerdown',e=>{if(e.target===m)m.className='modal'}));
 function showMenu(){
-  $('menuSub').textContent=L().rooms;$('menu').className='on';
+  $('menuSub').textContent=L().rooms+' · 💎 '+(save.gems||0);$('menu').className='on';$('menuClose').style.display='block';
   const g=$('grid');g.innerHTML='';
   ROOMS.forEach((r,i)=>{const b=document.createElement('button');
     const unlocked=i===0||save.done[i-1]||save.done[i];
     b.className='roomBtn'+(save.done[i]?' done':'')+(unlocked?'':' locked');
     b.innerHTML=WING_ICON[r.wing]+' '+(i+1)+'<small>'+L().wings[r.wing]+' '+(r.num+1)+(save.done[i]?' ✓':'')+'</small>';
-    b.onclick=()=>{if(!unlocked)return;$('menu').className='';newRoom(i)};
+    b.onclick=()=>{if(!unlocked)return;newRoom(i)};
     g.appendChild(b)});
 }
-$('menuBtn').onclick=()=>{$('menu').className==='on'?$('menu').className='':showMenu()};
+$('menuBtn').onclick=()=>{if($('menu').className==='on'){$('menu').className='';$('menuClose').style.display='none'}else showMenu()};
+$('menuClose').onclick=()=>{$('menu').className='';$('menuClose').style.display='none'};
 function tapAt(x,y){
   if($('menu').className==='on')return;
   if(document.querySelector('.modal.on'))return;
@@ -364,24 +440,27 @@ function tapAt(x,y){
     if(Math.abs(x-p.x)<85&&y>p.y-20&&y<p.y+125){G.locks[i].open?say(L().already):showLock(i);return}}
   for(const k in SPOTS){const s=SPOTS[k];
     if(x>s.x&&x<s.x+s.w&&y>s.y&&y<s.y+s.h){
-      if(k==='painting')showClue('🖼️',G.code,lang==='zh'?'画框角落刻着四个数字。':'Four digits carved on the painting frame.');
-      else if(k==='shelf')showClue('📚',G.dial.map(d=>SYMBOLS[d]).join(' '),lang==='zh'?'三本书脊上画着符号，顺序就是转盘的顺序。':'Symbols on three book spines — the dial order.');
-      else if(k==='clock')showClue('🕰️','🕐 '+G.code[0]+' · '+G.code[1],lang==='zh'?'时钟的指针停在奇怪的位置……':'The clock hands stopped somewhere odd…');
+      if(k==='painting'){G.seen.code=1;showClue('🖼️',G.code,lang==='zh'?'画框角落刻着四个数字。':'Four digits carved on the painting frame.')}
+      else if(k==='shelf'){G.seen.dial=1;showClue('📚',G.dial.map(d=>SYMBOLS[d]).join(' '),lang==='zh'?'三本书脊上画着符号，顺序就是转盘的顺序。':'Symbols on three book spines — the dial order.')}
+      else if(k==='clock'){G.seen.clock=1;showClue('🕰️','🕐 '+G.code[0]+' · '+G.code[1],lang==='zh'?'时钟的指针停在奇怪的位置……':'The clock hands stopped somewhere odd…')}
       else searchSpot(k);
       return}}
 }
 // pointer+touch dual path, same-finger dedupe by time+pos
-let lastTap={t:0,x:-99,y:-99};
+let lastTap={t:0,x:-99,y:-99,src:''};
 function stagePos(cx,cy){const r=$('stage').getBoundingClientRect();
   return{x:(cx-r.left)/r.width*1280,y:(cy-r.top)/r.height*800}}
-function handleTap(cx,cy){const now=performance.now(),p=stagePos(cx,cy);
-  if(now-lastTap.t<350&&Math.abs(p.x-lastTap.x)<24&&Math.abs(p.y-lastTap.y)<24)return;
-  lastTap={t:now,x:p.x,y:p.y};tapAt(p.x,p.y)}
-cv.addEventListener('pointerdown',e=>handleTap(e.clientX,e.clientY));
-cv.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];handleTap(t.clientX,t.clientY)},{passive:false});
+function handleTap(cx,cy,src){const now=performance.now(),p=stagePos(cx,cy);
+  // dedupe only the pointer+touch pair of the same finger, never repeat mouse clicks
+  if(src!==lastTap.src&&now-lastTap.t<400&&Math.abs(p.x-lastTap.x)<24&&Math.abs(p.y-lastTap.y)<24)return;
+  lastTap={t:now,x:p.x,y:p.y,src};tapAt(p.x,p.y)}
+cv.addEventListener('pointerdown',e=>handleTap(e.clientX,e.clientY,'pointer'));
+cv.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];handleTap(t.clientX,t.clientY,'touch')},{passive:false});
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape')document.querySelectorAll('.modal.on').forEach(m=>m.className='modal');
+  if(e.key==='Escape')if(G&&G.winTimer)clearTimeout(G.winTimer);
+  document.querySelectorAll('.modal.on').forEach(m=>m.className='modal');
   if($('lockModal').className==='modal on'&&/^[0-9]$/.test(e.key)&&codeEntry.length<4){codeEntry+=e.key;updCode()}
+  if(e.key==='Backspace'&&$('lockModal').className==='modal on'){codeEntry=codeEntry.slice(0,-1);updCode()}
   if(e.key==='Enter'&&$('lockModal').className==='modal on')$('lockOk').click();
 });
 // stage scaling
@@ -420,6 +499,25 @@ if(QS.get('test')){
   ok('season rotates 4 per room',(()=>{newRoom(0);const s0=G.season;openLock(0);return G.season===(s0+1)%4})());
   ok('wrong code rejected',(()=>{newRoom(1);const li=G.locks.findIndex(l=>l.type==='code');
     codeEntry='0000'===G.code?'1111':'0000';curLock=li;$('lockOk').onclick();return !G.locks[li].open})());
+  ok('items only in searchable spots',ROOMS.every(r=>['plant','rug','box'].includes(r.keySpot)&&['plant','rug','box'].includes(r.gemSpot)&&['plant','rug','box'].includes(r.noteSpot)));
+  ok('item spots distinct',ROOMS.every(r=>new Set([r.keySpot,r.gemSpot,r.noteSpot]).size===3));
+  // tapAt-driven solve: real hotspot coordinates, modal buttons
+  let tapSolved=0;
+  for(let i=0;i<64;i++){newRoom(i);const ks=SPOTS[G.keySpot];tapAt(ks.x+ks.w/2,ks.y+ks.h/2);
+    if($('clueModal').className==='modal on')$('clueClose').onclick();
+    for(let li=0;li<3;li++){tapAt(LOCK_POS[li].x,LOCK_POS[li].y+40);
+      if(G.locks[li].type==='code'){codeEntry=G.code;updCode()}
+      if(G.locks[li].type==='dial'){dialState=G.dial.slice();updDials()}
+      $('lockOk').onclick()}
+    if(G.openCount===3)tapSolved++}
+  ok('all 64 rooms solvable via tapAt hotspots',tapSolved===64);
+  ok('clue taps mark seen + journal',(()=>{newRoom(2);tapAt(985,205);const a=G.seen.code===1;$('clueClose').onclick();
+    tapAt(185,285);const b=G.seen.dial===1;$('clueClose').onclick();$('journalBtn').onclick();
+    const j=$('journalText').textContent.includes(G.code);$('journalClose').onclick();return a&&b&&j})());
+  ok('hint points at key spot first',(()=>{newRoom(5);$('hintBtn').onclick();return G.hintSpot===G.keySpot&&G.hints===2})());
+  ok('menu opens and closes',(()=>{showMenu();const a=$('menu').className==='on';$('menuClose').onclick();return a&&$('menu').className===''})());
+  ok('newRoom closes modals',(()=>{newRoom(7);showLock(0);newRoom(8);return !document.querySelector('.modal.on')})());
+  ok('dial down wraps',(()=>{dialState=[0,0,0];updDials();document.querySelectorAll('#dialBox .dn')[0].onclick();return dialState[0]===7})());
   ok('save sanitized',typeof save.done==='object');
   $('winModal').className='modal';
   out.push(pass+' passed, '+fail+' failed');

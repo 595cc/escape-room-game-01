@@ -9,7 +9,7 @@ Bounty: https://make.fun/bounty/best-escape-room-game-20261221-1600
 **Hook: every lock you open rotates the room's season** — spring 🌸 → summer ☀️ → autumn 🍂 → winter ❄️. The room physically transforms around you: snow melts, vines bloom, leaves fall, the window view, painting, plant and light all change, revealing the next clue. Open all three locks, turn the season full circle, and the door swings wide.
 
 ## How to play
-Open `game/index.html` in a desktop browser (works from `file://`, fully offline). Tap/click things in the room: search the plant, rug, toolbox; read the plain-sight clues (digits carved on the painting frame, symbols on book spines, the stopped clock); collect keys and gems in the inventory bar; open the keypad, symbol-dial and key locks in any order. No timer, no fail state — hints narrow your attention, never solve for you. Chinese by default, EN toggle top-right; keyboard + mouse + touch.
+Open `game/index.html` in a desktop browser (works from `file://`, fully offline). Tap/click things in the room: search the plant, rug, toolbox; read the plain-sight clues (digits carved on the painting frame, symbols on book spines, the stopped clock); collect keys and gems in the inventory bar; open the keypad, symbol-dial and key locks in any order. No timer, no fail state — hints narrow your attention, never solve for you. Found clues are kept in the 📓 clue journal; 🔍/✋ badges mark things worth tapping. Chinese by default, EN toggle top-right; keyboard + mouse + touch.
 
 ## Spec
 | | |
@@ -20,6 +20,7 @@ Open `game/index.html` in a desktop browser (works from `file://`, fully offline
 | Seasons | 4, rotating on every unlock, room transforms each time |
 | Inventory | 6 slots, keys/gems/notes |
 | Hints | 3 per room, highlight only |
+| Extras | clue journal, unlock chimes (mutable), gem collection, portrait rotate hint |
 | Save | localStorage progress, room select grid |
 
-`?test=1` runs self-tests (all 64 rooms simulated solvable end-to-end). `main.ts` (Node 22) writes a deterministic dossier to `out/`. MIT licensed.
+`?test=1` runs 18 self-tests (all 64 rooms solvable end-to-end, including via real hotspot coordinates). `main.ts` (Node 22) writes a deterministic dossier to `out/`. MIT licensed.

@@ -1,8 +1,8 @@
 # 🔐 SEASONLOCK — 64 rooms, 192 locks, every lock turns the season
 
-![bounty](https://make.fun/badge/best-escape-room-game-20261221-1600.svg)
-![rank](https://make.fun/badge/595cc/escape-room-game-01/rank.svg)
-![reward](https://make.fun/badge/595cc/escape-room-game-01/reward.svg)
+[![make.fun · best-escape-room-game-20261221-1600](https://make.fun/badge/best-escape-room-game-20261221-1600.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
+[![rank](https://make.fun/badge/best-escape-room-game-20261221-1600/595cc/escape-room-game-01/rank.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
+[![reward](https://make.fun/badge/best-escape-room-game-20261221-1600/595cc/escape-room-game-01/reward.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600?utm_source=github&utm_medium=readme&utm_campaign=best-escape-room-game-20261221-1600)
 
 Bounty: https://make.fun/bounty/best-escape-room-game-20261221-1600
 
